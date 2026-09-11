@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <title>Sơ đồ Đồ Án Giấu Tin (Deep Steganography)</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 40px; background-color: #f8f9fa; }
+        .container { max-width: 1200px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: #2c3e50; }
+        h2 { color: #e74c3c; border-bottom: 2px solid #eee; padding-bottom: 10px; margin-top: 40px; }
+        .instruction { background: #e8f4f8; padding: 15px; border-left: 5px solid #3498db; margin-bottom: 30px; font-weight: bold; }
+        .mermaid-wrapper { overflow-x: auto; text-align: center; margin-bottom: 50px; }
+    </style>
+    <script type="module">
+      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+      mermaid.initialize({ startOnLoad: true, theme: 'default' });
+    </script>
+</head>
+<body>
+    <div class="container">
+        <h1>SƠ ĐỒ KIẾN TRÚC MẠNG NƠ-RON GIẤU TIN</h1>
+        
+        <div class="instruction">
+            💡 Mẹo: Bạn có thể click chuột phải vào từng sơ đồ bên dưới, chọn "Sao chép hình ảnh" (Copy image) và dán thẳng vào file Word hoặc PowerPoint của bạn nhé!
+        </div>
+
+        <h2>1. Mô Hình Tổng Quát (General Model)</h2>
+        <p>Sơ đồ biểu diễn luồng đi của dữ liệu từ khi lấy 2 ảnh đầu vào, đi qua mạng nơ-ron và cuối cùng bị kiểm duyệt bởi phần mềm thám mã StegExpose.</p>
+        <div class="mermaid-wrapper">
+            <div class="mermaid">
+                flowchart LR
+                    SI[Ảnh Bí Mật\nSecret Image] --> Prep[Mạng Tiền Xử Lý\nPrep Network]
+                    CI[Ảnh Vỏ\nCover Image] --> Hide[Mạng Giấu Tin\nHiding Network]
+                    Prep -- Trích xuất đặc trưng --> Hide
+                    
+                    Hide -- Sinh ra --> Container[Ảnh Đã Giấu Tin\nContainer Image]
+                    
+                    Container --> Noise[Lớp Thêm Nhiễu\nNoise Layer]
+                    Noise -- Giả lập nhiễu đường truyền --> Reveal[Mạng Giải Mã\nReveal Network]
+                    
+                    Reveal -- Trích xuất --> Output[Ảnh Khôi Phục\nRevealed Image]
+                    
+                    Container -. "Kiểm định Bảo mật" .-> StegExpose{{Phần mềm Thám mã\nJava StegExpose}}
+                    StegExpose -. "Điểm bất thường < 0.20" .-> Safe((AN TOÀN\nClean))
+                    StegExpose -. "Điểm bất thường > 0.20" .-> Danger((BỊ LỘ\nStego))
+                    
+                    CI -.-> LossC((Loss Cover))
+                    Container -.-> LossC
+                    
+                    SI -.-> LossS((Loss Secret))
+                    Output -.-> LossS
+                    
+                    LossC -.-> LossTotal{Tổng Lỗi\nTotal Loss}
+                    LossS -.-> LossTotal
+                    
+                    classDef img fill:#e1f5fe,stroke:#03a9f4,stroke-width:2px;
+                    classDef net fill:#fff3e0,stroke:#ff9800,stroke-width:2px;
+                    classDef loss fill:#fce4ec,stroke:#e91e63,stroke-width:2px;
+                    classDef steg fill:#e8f5e9,stroke:#4caf50,stroke-width:2px;
+                    
+                    class SI,CI,Container,Output img;
+                    class Prep,Hide,Reveal,Noise net;
+                    class LossC,LossS,LossTotal loss;
+                    class StegExpose,Safe,Danger steg;
+            </div>
+        </div>
+        
+        <h2>2. Mô Hình Chi Tiết (Detailed Architecture)</h2>
+        <p>Bóc tách chi tiết số lượng lớp chập (Conv2d), số kênh (Channels), hàm kích hoạt (ReLU) và kỹ thuật Cầu nối phần dư (Residual) bên trong AI.</p>
+        <div class="mermaid-wrapper">
+            <div class="mermaid">
+                flowchart TD
+                    subgraph PREP_NET [Mạng Tiền Xử Lý - Prep Network]
+                        direction TB
+                        S_In["Ảnh bí mật - 3 Kênh"] --> P_Conv1["Conv2d: 3x3, 50 Kênh\n+ ReLU"]
+                        P_Conv1 --> P_Conv2["Conv2d: 3x3, 50 Kênh\n+ ReLU"]
+                        P_Conv2 --> P_Conv3["Conv2d: 3x3, 50 Kênh\n+ ReLU"]
+                        P_Conv3 --> P_Conv4["Conv2d: 3x3, 50 Kênh\n+ ReLU"]
+                    end
+
+                    subgraph HIDING_NET [Mạng Giấu Tin - Hiding Network]
+                        direction TB
+                        Concat["Concat Layer\nGộp Kênh: 3+50=53"] --> H_Conv1["Conv2d: 3x3, 50 Kênh\n+ ReLU"]
+                        H_Conv1 --> H_Conv2["Conv2d: 3x3, 50 Kênh\n+ ReLU"]
+                        H_Conv2 --> H_Conv3["Conv2d: 3x3, 50 Kênh\n+ ReLU"]
+                        H_Conv3 --> H_Conv4["Conv2d: 3x3, 50 Kênh\n+ ReLU"]
+                        H_Conv4 --> H_Conv5["Conv2d: 3x3, 3 Kênh\nLớp Tuyến Tính"]
+                        H_Conv5 --> Residual["Đầu ra phần dư - Residual"]
+                    end
+
+                    subgraph REVEAL_NET [Mạng Khôi Phục - Reveal Network]
+                        direction TB
+                        R_In["Ảnh Container - 3 Kênh"] --> R_Conv1["Conv2d: 3x3, 50 Kênh\n+ ReLU"]
+                        R_Conv1 --> R_Conv2["Conv2d: 3x3, 50 Kênh\n+ ReLU"]
+                        R_Conv2 --> R_Conv3["Conv2d: 3x3, 50 Kênh\n+ ReLU"]
+                        R_Conv3 --> R_Conv4["Conv2d: 3x3, 50 Kênh\n+ ReLU"]
+                        R_Conv4 --> R_Conv5["Conv2d: 3x3, 3 Kênh\n+ Sigmoid"]
+                    end
+
+                    Secret["Secret Image\n3xHxW"] --> S_In
+                    P_Conv4 -- "Đặc trưng: 50xHxW" --> Concat
+                    Cover["Cover Image\n3xHxW"] --> Concat
+                    Cover -- "Cộng nối (Skip Connection)" --> Adder(("Cộng"))
+                    Residual -- "3xHxW" --> Adder
+                    Adder -- "Kẹp (Clamp 0-1)" --> Container["Container Image\n3xHxW"]
+                    Container --> R_In
+                    R_Conv5 --> FinalOut["Revealed Secret Image\n3xHxW"]
+                    
+                    subgraph STEGANALYSIS [Đánh Giá Bảo Mật - Steganalysis]
+                        StegExpose{{"Phần mềm Java StegExpose\n(Đánh giá RS, Chi-Square...)"}}
+                    end
+                    
+                    Container -. "Đi qua thám mã" .-> StegExpose
+                    StegExpose -. "Ngưỡng < 0.20" .-> Safe(("AN TOÀN"))
+                    StegExpose -. "Ngưỡng > 0.20" .-> Danger(("BỊ LỘ"))
+                    
+                    classDef steg fill:#e8f5e9,stroke:#4caf50,stroke-width:2px;
+                    class StegExpose,Safe,Danger steg;
+            </div>
+        </div>
+    </div>
+</body>
+</html>
